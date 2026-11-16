@@ -37,7 +37,7 @@ from lode.ai.context import build_project_context
 from lode.drawing.validation import normalise_vision_response, merge_review_observations
 from lode.harness import HarnessController, ToolRouter, build_execution_context
 
-APP_VERSION = "0.11.2-beta"
+APP_VERSION = "0.11.3-beta"
 WARNING = ("ACADEMIC RESEARCH PROTOTYPE — NOT FOR CONSTRUCTION. All drawing interpretations, "
            "loads, assumptions, calculations, code references and reinforcement details require "
            "independent verification by a qualified structural engineer against the complete applicable standards.")

@@ -8,3 +8,12 @@ __pycache__/
 .cache/
 .huggingface/
 .DS_Store
+
+# Generated outputs and local tooling
+*.log
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+benchmarks/benchmark_run_results.json
