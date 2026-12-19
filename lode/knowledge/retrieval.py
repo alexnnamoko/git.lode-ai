@@ -71,10 +71,12 @@ def search_knowledge(
     fields_by_kind = {
         "rule": ("rule_id", "clause", "topic", "member_type", "applicability", "inputs", "formula", "outputs", "limits", "cross_refs"),
         "qa": ("type", "clause", "question", "answer"),
+        "note": ("rule_id", "clause", "topic", "member_type", "applicability", "inputs", "formula", "outputs", "limits", "source_file", "source_note"),
     }
     for kind, filename in (
         ("rule", "bs8110_beam_design_rules.json"),
         ("qa", "bs8110_qa_dataset.json"),
+        ("note", "atlas_column_formula_reference.json"),
     ):
         for record in load(filename):
             if requested_clause and _normalise_clause(record.get("clause")) != requested_clause:
@@ -133,7 +135,7 @@ def search_knowledge(
     ranked.sort(key=lambda item: (-item[0], item[1], str(item[2].get("clause", ""))))
     results = []
     for score, kind, record in ranked[:int(limit)]:
-        dataset = "bs8110_beam_design_rules.json" if kind == "rule" else "bs8110_qa_dataset.json"
+        dataset = "bs8110_beam_design_rules.json" if kind == "rule" else ("atlas_column_formula_reference.json" if kind == "note" else "bs8110_qa_dataset.json")
         results.append({
             "score": round(score, 3),
             "score_type": "lexical_relevance_not_confidence",
@@ -144,7 +146,7 @@ def search_knowledge(
                 "clause": record.get("clause"),
                 "record_id": record.get("rule_id", record.get("id")),
                 "dataset": dataset,
-                "source_status": "Bundled research dataset; not independently verified against the complete standard",
+                "source_status": ("Atlas implementation note; formula is implemented in the source but clause attribution is not verified" if kind == "note" else "Bundled research dataset; not independently verified against the complete standard"),
             },
         })
     return results

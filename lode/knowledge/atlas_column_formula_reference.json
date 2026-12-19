@@ -1,0 +1,33 @@
+[
+  {
+    "rule_id": "ATLAS-COLUMN-AXIAL-IMPLEMENTATION-NOTE",
+    "code": "Atlas.ai implementation note; not a verified BS 8110 extract",
+    "clause": "NOT VERIFIED IN THIS BUILD",
+    "topic": "short_column_axial_capacity",
+    "member_type": "short tied rectangular column",
+    "applicability": [
+      "Only after an engineer independently confirms a short, braced column and concentric axial loading; no moment/eccentricity/slenderness effects."
+    ],
+    "inputs": [
+      "fcu",
+      "Ac",
+      "fy",
+      "Asc",
+      "NEd"
+    ],
+    "formula": "Nu = 0.4 fcu Ac + 0.75 fy Asc",
+    "outputs": [
+      "Nu_capacity_kN",
+      "axial_capacity_check"
+    ],
+    "units": "N and mm\u00b2 in the expression; divide by 1000 for kN",
+    "limits": {
+      "no_moments": true,
+      "no_slenderness": true,
+      "no_biaxial_design": true,
+      "no_second_order_effects": true
+    },
+    "source_file": "lode/engine/column.py",
+    "source_note": "This records the formula currently implemented so the adviser can describe the prototype calculation. Verify exact clause, material limits, and applicability against the licensed BS 8110-1:1997 text before attributing it to the code or claiming compliance."
+  }
+]

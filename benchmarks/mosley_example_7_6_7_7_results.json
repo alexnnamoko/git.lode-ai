@@ -1,0 +1,55 @@
+{
+  "source": "Mosley, Bungey & Hulse, 5th ed., Examples 7.6 and 7.7, printed pp. 158\u2013162",
+  "atlas_input_assumptions": {
+    "overall_depth_mm": 600.0,
+    "cover_mm": 25.0,
+    "link_diameter_mm": 10.0,
+    "main_bar_diameter_mm": 25.0,
+    "note": "Atlas derives d=552.5 mm from entered geometry; textbook specifies d=550 mm directly."
+  },
+  "textbook_flexure_reference": {
+    "wu_kN_m": 75.2,
+    "MEd_kNm": 338.0,
+    "K": 0.124,
+    "lever_arm_mm": 456.0,
+    "As_required_mm2": 1696.0,
+    "bars_provided": "4T25",
+    "As_provided_mm2": 1960.0
+  },
+  "textbook_shear_reference": {
+    "V_at_support_face_kN": 214.0,
+    "V_at_d_from_face_kN": 173.0,
+    "ved_at_d_N_mm2": 1.05,
+    "vc_N_mm2": 0.56,
+    "required_Asv_per_sv_mm2_per_mm": 0.62,
+    "link_detail": "2-legged R10 @ 250 mm",
+    "nominal_link_detail": "2-legged R10 @ 300 mm",
+    "link_strength_factor": 0.95
+  },
+  "atlas_current_result": {
+    "wu_kN_m": 75.2,
+    "MEd_kNm": 338.40000000000003,
+    "d_mm": 552.5,
+    "K": 0.12317520116295737,
+    "z_mm": 462.0894057303838,
+    "As_required_mm2": 1675.8027770798421,
+    "As_provided_mm2": 1963.4954084936207,
+    "flexural_steel_stress_factor": 0.95,
+    "VEd_kN": 214.32000000000002,
+    "VEd_at_d_from_support_face_kN": 172.77200000000002,
+    "ved_at_support_face_N_mm2": 1.293031674208145,
+    "ved_N_mm2": 1.0423650075414783,
+    "recommended_link_spacing_mm": 250,
+    "required_Asv_per_sv_mm2_per_mm": 0.6093031674208147,
+    "link_design_basis": "Table 3.7 design links: v > vc + 0.4 N/mm\u00b2"
+  },
+  "flexural_area_relative_error_percent": 1.190873992933836,
+  "findings": [
+    "BS 8110-1:1997 Table 3.1 Note 1 permits gamma_m=1.05 for Grade 460 deformed bars. The foreword explains that Amendment 3 restored gamma_m=1.15 for Grade 500, while Grade 460 may retain 1.05. Therefore 0.95fy (fy/1.05) is the appropriate Grade 460 design stress factor; 0.87fy (fy/1.15) is the Grade 500/general conservative factor.",
+    "Clause 3.4.4.4's printed generic equation still displays 0.87fy, but the amendment/grade note qualifies the material factor for Grade 460. Mosley Example 7.6 uses Grade 460 and its 0.95fy expression is consistent with Table 3.1 Note 1. Atlas now uses 0.95fy for the supported 250\u2013460 MPa range; Grade 500 remains rejected.",
+    "The remaining small difference from the textbook's As=1696 mm\u00b2 is explained by Atlas deriving d=552.5 mm and z\u2248462.1 mm from its entered cover/bar geometry, while the textbook specifies d=550 mm and z=456 mm. The formula factor discrepancy is resolved; the benchmark is PASS_WITH_LIMITATIONS pending exact input alignment and review of the textbook scan.",
+    "With support width 300 mm, Atlas computes V at the support face\u2248214.3 kN and at distance d\u2248172.8 kN, v\u22481.042 MPa, required Asv/sv\u22480.609. It recommends 2-legged R10 @250 mm after rounding spacing down to a practical 25 mm increment, matching the textbook shear detail.",
+    "For the supported reinforcement grades up to 460 MPa, the amended 1.05 reinforcement partial factor gives 0.95fyv in link sizing, consistent with the Grade 460 / amended-factor basis used in the worked example. The printed 0.87fyv expression corresponds to gamma_m=1.15 and should not be used indiscriminately for Grade 460 bars. The current prototype rejects Grade 500."
+  ],
+  "status": "PASS_WITH_LIMITATIONS: Grade 460 flexural and supported shear reinforcement factors reconciled to the amended 1.05 partial factor; small flexural difference remains from geometry/rounding assumptions."
+}

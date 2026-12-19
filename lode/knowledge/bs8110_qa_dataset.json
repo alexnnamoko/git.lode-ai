@@ -613,7 +613,7 @@
     "type": "Formula-based",
     "clause": "3.4.4.4",
     "question": "What is the tension reinforcement area formula when K ≤ K'?",
-    "answer": "As = M/(0.87fy z)."
+    "answer": "As = M/(0.95fy z). For Grade 460 deformed bars, use gamma_m=1.05 (Table 3.1 Note 1); the current Atlas workflow does not support Grade 500."
   },
   {
     "id": 89,
@@ -627,21 +627,21 @@
     "type": "Formula-based",
     "clause": "3.4.4.4",
     "question": "What is the compression reinforcement area formula when K > K'?",
-    "answer": "As' = (K − K')fcubd²/[0.87fy(d − d')]."
+    "answer": "As' = (K − K')fcubd²/[0.95fy(d − d')]. For Grade 460 deformed bars, use gamma_m=1.05 (Table 3.1 Note 1); the current Atlas workflow does not support Grade 500."
   },
   {
     "id": 91,
     "type": "Formula-based",
     "clause": "3.4.4.4",
     "question": "What is the tension reinforcement area formula when K > K' (compression reinforcement provided)?",
-    "answer": "As = K'fcubd²/(0.87fy z) + As'."
+    "answer": "As = K'fcubd²/(0.95fy z) + As'. For Grade 460 deformed bars, use gamma_m=1.05 (Table 3.1 Note 1); the current Atlas workflow does not support Grade 500."
   },
   {
     "id": 92,
     "type": "Interpretation of code requirements",
     "clause": "3.4.4.4",
     "question": "What check is needed on the compression reinforcement stress if d'/x exceeds 0.37 (for fy = 500 N/mm²)?",
-    "answer": "The compression steel stress will be less than 0.87fy and should instead be obtained from the stress-strain curve, Figure 2.2."
+    "answer": "For Grade 500 reinforcement, the stress may be below 0.87fy and should be obtained from Figure 2.2. The current Atlas beam workflow does not support Grade 500."
   },
   {
     "id": 93,
@@ -655,7 +655,7 @@
     "type": "Formula-based",
     "clause": "3.4.4.5 equation 1",
     "question": "What equation gives the tension steel area for a flanged beam where the neutral axis falls below the flange (moment < βffcubd², ≤10% redistribution)?",
-    "answer": "As = [M + 0.1fcubw d(0.45d − hf)] / [0.87fy(d − 0.5hf)]."
+    "answer": "As = [M + 0.1fcubw d(0.45d − hf)] / [0.95fy(d − 0.5hf)]. For Grade 460 deformed bars, use gamma_m=1.05 (Table 3.1 Note 1); the current Atlas workflow does not support Grade 500."
   },
   {
     "id": 95,
@@ -697,7 +697,7 @@
     "type": "Shear",
     "clause": "Table 3.7",
     "question": "What shear reinforcement is required when 0.5vc < v < (vc + 0.4)?",
-    "answer": "Minimum links for the whole length of the beam, with area Asv ≥ 0.4bv sv/0.87fyv."
+    "answer": "Minimum links for the whole length of the beam, with area Asv ≥ 0.4bv sv/(0.95fyv)."
   },
   {
     "id": 101,
@@ -746,7 +746,7 @@
     "type": "Formula-based",
     "clause": "3.4.5.6 equation 4",
     "question": "What equation gives the shear resistance Vb of a system of bent-up bars?",
-    "answer": "Vb = Asb(0.87fyv)(cos α + sin α cot β), where α is the angle between the bent-up bar and the beam axis and β is the angle of the compression strut."
+    "answer": "Vb = Asb(0.95fyv)(cos α + sin α cot β), where α is the angle between the bent-up bar and the beam axis and β is the angle of the compression strut."
   },
   {
     "id": 108,
@@ -774,7 +774,7 @@
     "type": "Formula-based",
     "clause": "3.4.5.9 equation 5",
     "question": "What equation gives the required shear reinforcement area for sections close to supports (enhanced shear)?",
-    "answer": "ΣAsv = av bv(v − 2dvc/av)/0.87fyv ≥ 0.4bv av/0.87fyv, provided within the middle three-quarters of av."
+    "answer": "ΣAsv = av bv(v − 2dvc/av)/(0.95fyv) ≥ 0.4bv av/(0.95fyv), provided within the middle three-quarters of av."
   },
   {
     "id": 112,
@@ -809,7 +809,7 @@
     "type": "Material properties",
     "clause": "3.4.5.1",
     "question": "What is the maximum characteristic strength fyv permitted for shear link design?",
-    "answer": "Not to be taken as more than 500 N/mm²."
+    "answer": "Not to be taken as more than 460 N/mm² for beam shear reinforcement (BS 8110-1:1997 clause 3.4.5.1)."
   },
   {
     "id": 117,
@@ -893,7 +893,7 @@
     "type": "Deflection",
     "clause": "3.4.6.7",
     "question": "Under what circumstances should the permissible span/effective depth ratio be reduced for creep and shrinkage, and by how much at most?",
-    "answer": "If free shrinkage strain is expected to exceed 0.00075 or the creep coefficient exceeds 8 (or other abnormally adverse conditions apply); a reduction of more than 15% is unlikely to be required."
+    "answer": "If free shrinkage strain is expected to exceed 0.00075 or the creep coefficient exceeds 3 (or other abnormally adverse conditions apply), the permissible span/effective depth ratio should be suitably reduced. BS 8110 states that a reduction greater than 15% is unlikely to be required; it does not prescribe one universal reduction."
   },
   {
     "id": 129,
@@ -906,43 +906,43 @@
     "id": 130,
     "type": "Minimum/Maximum limits",
     "clause": "Table 3.25",
-    "question": "What is the minimum percentage of tension reinforcement (100As/Ac) in a rectangular beam section, for fy = 250 and fy = 500?",
-    "answer": "0.24% for fy = 250 N/mm²; 0.13% for fy = 500 N/mm²."
+    "question": "What is the minimum percentage of tension reinforcement (100As/Ac) in a rectangular beam section, for fy = 250 and fy = 460?",
+    "answer": "0.24% for fy = 250 N/mm²; 0.13% for fy = 460 N/mm²."
   },
   {
     "id": 131,
     "type": "Minimum/Maximum limits",
     "clause": "Table 3.25",
     "question": "What is the minimum percentage of tension reinforcement for a T-beam with flange in tension (100As/bwh)?",
-    "answer": "0.48% for fy = 250 N/mm²; 0.26% for fy = 500 N/mm²."
+    "answer": "0.48% for fy = 250 N/mm²; 0.26% for fy = 460 N/mm²."
   },
   {
     "id": 132,
     "type": "Minimum/Maximum limits",
     "clause": "Table 3.25",
     "question": "What is the minimum percentage of tension reinforcement for an L-beam with flange in tension (100As/bwh)?",
-    "answer": "0.36% for fy = 250 N/mm²; 0.20% for fy = 500 N/mm²."
+    "answer": "0.36% for fy = 250 N/mm²; 0.20% for fy = 460 N/mm²."
   },
   {
     "id": 133,
     "type": "Minimum/Maximum limits",
     "clause": "Table 3.25",
     "question": "What is the minimum tension reinforcement percentage for a flanged beam with web in tension where bw/b < 0.4?",
-    "answer": "0.32% for fy = 250 N/mm²; 0.18% for fy = 500 N/mm² (based on 100As/bwh)."
+    "answer": "0.32% for fy = 250 N/mm²; 0.18% for fy = 460 N/mm² (based on 100As/bwh)."
   },
   {
     "id": 134,
     "type": "Minimum/Maximum limits",
     "clause": "Table 3.25",
     "question": "What is the minimum tension reinforcement percentage for a flanged beam with web in tension where bw/b ≥ 0.4?",
-    "answer": "0.24% for fy = 250 N/mm²; 0.13% for fy = 500 N/mm² (based on 100As/bwh)."
+    "answer": "0.24% for fy = 250 N/mm²; 0.13% for fy = 460 N/mm² (based on 100As/bwh)."
   },
   {
     "id": 135,
     "type": "Minimum/Maximum limits",
     "clause": "Table 3.25",
     "question": "What is the general minimum percentage of compression reinforcement (100Asc/Acc) where required for the ULS?",
-    "answer": "0.4%, for both fy = 250 and fy = 500 N/mm²."
+    "answer": "0.4%, for both fy = 250 and fy = 460 N/mm²."
   },
   {
     "id": 136,
@@ -1354,7 +1354,7 @@
     "id": 194,
     "type": "Calculation",
     "clause": "3.12.5.3 / Table 3.25",
-    "question": "A rectangular beam has b = 300 mm and h = 500 mm, with fy = 500 N/mm². Calculate the minimum tension reinforcement area required per Table 3.25.",
+    "question": "A rectangular beam has b = 300 mm and h = 500 mm, with fy = 460 N/mm². Calculate the minimum tension reinforcement area required per Table 3.25.",
     "answer": "As,min = 0.13% × b × h = 0.0013 × 300 × 500 = 195 mm²."
   },
   {

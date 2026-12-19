@@ -1,0 +1,33 @@
+{
+  "status": "FULLY_VERIFIED_FOR_BM005_BM006_LINEAR_ELASTIC_FRAME_RESPONSE",
+  "reference_software": "Standalone OpenSees 3.8.0 64-bit",
+  "reference_execution": "Standalone OpenSees 3.8.0 BM005/BM006 Tcl script executed by user; generated CSV supplied 2026-12-13 and compared in review.",
+  "atlas_source_build": "0.14.2-beta",
+  "cases": [
+    "BM005",
+    "BM006"
+  ],
+  "verified_against_recorded_opensees": [
+    "nodal horizontal and vertical translations",
+    "nodal rotations",
+    "fixed-base horizontal and vertical reactions",
+    "fixed-base reaction moments",
+    "all six local end-action components for all four frame elements in BM005 and BM006"
+  ],
+  "acceptance_tolerances": {
+    "relative_nonzero": 0.001,
+    "absolute_near_zero": 1e-08,
+    "units_for_absolute_tolerance": "the output unit in the comparison row"
+  },
+  "status_of_verified_outputs": "PASS",
+  "member_end_actions": {
+    "atlas_vs_independent_numpy": "PASS",
+    "atlas_vs_opensees": "PASS",
+    "components_compared": 48,
+    "components_passed": 48,
+    "maximum_absolute_difference": 7.052136652418994e-13,
+    "local_force_ordering": "OpenSees element localForce output order and signs match Atlas [Ni, Vi, Mi, Nj, Vj, Mj] for the tested element orientations; no sign remapping applied.",
+    "reference_file": "opensees_bm005_bm006_results.csv supplied by user on 2026-12-13"
+  },
+  "scope_limit": "BM005/BM006 validate idealised 2D linear-elastic frame response only. They do not validate reinforced-concrete design, BS 8110 compliance, second-order effects, nonlinear behaviour, or real-building behaviour."
+}

@@ -1,0 +1,67 @@
+{
+  "benchmark_id": "SLS-BM001",
+  "description": "Simply supported rectangular beam; BS 8110-1 span/depth and crack-spacing rules",
+  "reference_basis": "Independent implementation of BS 8110-1:1997 clauses 3.4.6.3\u20133.4.6.7, Tables 3.9\u20133.11 and clauses 3.12.11.2.4\u20133.12.11.2.5, using the project's Mosley Example 7.6 beam geometry and loading.",
+  "status": "PASS",
+  "reference": {
+    "effective_depth_mm": 552.5,
+    "ultimate_moment_kNm": 338.40000000000003,
+    "tension_steel_required_mm2": 1675.8027770798421,
+    "tension_steel_provided_mm2": 1963.4954084936207,
+    "service_steel_stress_N_mm2": 261.733666101154,
+    "M_over_bd2_N_mm2": 3.6952560348887213,
+    "tension_factor": 0.9403778379711454,
+    "compression_factor": 1.0,
+    "actual_span_depth_ratio": 10.85972850678733,
+    "allowable_span_depth_ratio": 18.80755675942291,
+    "interbar_clear_spacing_mm": 32.5,
+    "maximum_crack_control_spacing_mm": 179.57185523789514,
+    "deflection_ratio_status": "PASS",
+    "crack_spacing_status": "PASS"
+  },
+  "atlas": {
+    "serviceability_status": "PASS_WITH_LIMITATIONS",
+    "deflection": {
+      "status": "PASS",
+      "clause": "BS 8110-1:1997 clauses 3.4.6.3\u20133.4.6.7; Tables 3.9\u20133.11",
+      "effective_depth_mm": 552.5,
+      "actual_span_effective_depth_ratio": 10.85972850678733,
+      "basic_allowable_ratio": 20.0,
+      "service_steel_stress_n_mm2": 261.733666101154,
+      "M_over_bd2_n_mm2": 3.6952560348887213,
+      "tension_reinforcement_factor": 0.9403778379711454,
+      "tension_factor_uncapped": 0.9403778379711454,
+      "compression_reinforcement_factor": 1.0,
+      "compression_steel_ratio_percent": 0.0,
+      "long_span_factor": 1.0,
+      "long_span_note": "Not applicable: span does not exceed 10 m.",
+      "creep_shrinkage_factor": 1.0,
+      "creep_shrinkage_note": "Normal creep and shrinkage assumed; Table 3.9\u20133.11 ratios include normal effects.",
+      "allowable_modified_ratio": 18.80755675942291,
+      "pass_criterion": "actual span/d \u2264 modified allowable span/d",
+      "deflection_limit_basis": "Table 3.9 ratios target total deflection \u2264 span/250 and, for spans up to 10 m, post-finish deflection \u2264 min(span/500, 20 mm). This is a ratio-method check, not a direct mm deflection calculation."
+    },
+    "crack_control": {
+      "status": "PASS",
+      "clause": "BS 8110-1:1997 clauses 3.4.7 and 3.12.11.2.1\u20133.12.11.2.5",
+      "method": "stress-based maximum clear spacing",
+      "service_steel_stress_n_mm2": 261.733666101154,
+      "maximum_permitted_clear_spacing_mm": 179.57185523789514,
+      "calculated_interbar_clear_spacing_mm": 32.5,
+      "calculated_side_face_clear_distance_mm": 16.25,
+      "maximum_side_face_distance_mm": 89.78592761894757,
+      "assumed_bar_layout": "single layer; symmetric distribution; side-face clear gap = half adjacent-bar clear gap",
+      "note": "Stress-based spacing route, clause 3.12.11.2.4; side-face distance checked against half the permitted clear spacing per 3.12.11.2.5. Assumes normal exposure. The 50 mm cover qualification in 3.12.11.2.1 applies to slabs, not beams.",
+      "crack_width_calculated": false
+    }
+  },
+  "absolute_differences": {
+    "actual_span_depth_ratio": 0.0,
+    "allowable_span_depth_ratio": 0.0,
+    "service_steel_stress": 0.0,
+    "tension_factor": 0.0,
+    "interbar_clear_spacing": 0.0,
+    "crack_spacing_limit": 0.0
+  },
+  "interpretation": "Formula-level independent check of the BS 8110-1 simplified methods. It is not an experimental validation, direct deflection-in-mm calculation, or crack-width calculation."
+}

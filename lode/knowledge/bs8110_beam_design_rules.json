@@ -1095,7 +1095,7 @@
       "z",
       "As_prime"
     ],
-    "formula": "As = Kprime*fcu*b*d^2/(0.87*fy*z) + As_prime",
+    "formula": "As = Kprime*fcu*b*d^2/(0.95*fy*z) + As_prime",
     "outputs": [
       "As"
     ],
@@ -1105,7 +1105,8 @@
     ],
     "source_qa_ids": [
       91
-    ]
+    ],
+    "notes": "For Grade 460 deformed reinforcement, BS 8110-1:1997 Table 3.1 Note 1 permits partial factor gamma_m=1.05, giving fy/1.05 ≈ 0.95fy. Grade 500 uses gamma_m=1.15 (≈0.87fy); Grade 500 is not supported by the current Atlas beam workflow."
   },
   {
     "rule_id": "BS8110-3.4.4.4-As-KleKprime",
@@ -1121,7 +1122,7 @@
       "fy",
       "z"
     ],
-    "formula": "As = M/(0.87*fy*z)",
+    "formula": "As = M/(0.95*fy*z)",
     "outputs": [
       "As"
     ],
@@ -1132,7 +1133,8 @@
     "source_qa_ids": [
       88,
       190
-    ]
+    ],
+    "notes": "For Grade 460 deformed reinforcement, BS 8110-1:1997 Table 3.1 Note 1 permits partial factor gamma_m=1.05, giving fy/1.05 ≈ 0.95fy. Grade 500 uses gamma_m=1.15 (≈0.87fy); Grade 500 is not supported by the current Atlas beam workflow."
   },
   {
     "rule_id": "BS8110-3.4.4.4-Asc-KgtKprime",
@@ -1153,7 +1155,7 @@
       "fy",
       "dprime"
     ],
-    "formula": "As_prime = (K - Kprime)*fcu*b*d^2/(0.87*fy*(d - dprime))",
+    "formula": "As_prime = (K - Kprime)*fcu*b*d^2/(0.95*fy*(d - dprime))",
     "outputs": [
       "As_prime"
     ],
@@ -1163,7 +1165,8 @@
     ],
     "source_qa_ids": [
       90
-    ]
+    ],
+    "notes": "For Grade 460 deformed reinforcement, BS 8110-1:1997 Table 3.1 Note 1 permits partial factor gamma_m=1.05, giving fy/1.05 ≈ 0.95fy. Grade 500 uses gamma_m=1.15 (≈0.87fy); Grade 500 is not supported by the current Atlas beam workflow."
   },
   {
     "rule_id": "BS8110-3.4.4.4-K-formula",
@@ -1362,7 +1365,7 @@
       "hf",
       "fy"
     ],
-    "formula": "As = [M + 0.1*fcu*bw*d*(0.45*d - hf)] / [0.87*fy*(d - 0.5*hf)]",
+    "formula": "As = [M + 0.1*fcu*bw*d*(0.45*d - hf)] / [0.95*fy*(d - 0.5*hf)]",
     "outputs": [
       "As"
     ],
@@ -1374,7 +1377,8 @@
     "source_qa_ids": [
       94,
       95
-    ]
+    ],
+    "notes": "For Grade 460 deformed reinforcement, BS 8110-1:1997 Table 3.1 Note 1 permits partial factor gamma_m=1.05, giving fy/1.05 ≈ 0.95fy. Grade 500 uses gamma_m=1.15 (≈0.87fy); Grade 500 is not supported by the current Atlas beam workflow."
   },
   {
     "rule_id": "BS8110-T3.6-betaf-purpose",
@@ -1409,15 +1413,15 @@
     "topic": "reinforcement_properties",
     "member_type": "beam",
     "applicability": [
-      "shear link design"
+      "beam shear-link design; do not take fyv greater than 460 N/mm²"
     ],
     "inputs": [],
-    "formula": "fyv <= 500 N/mm^2 regardless of actual reinforcement grade",
+    "formula": "fyv <= 460 N/mm^2 for beam shear reinforcement",
     "outputs": [
       "fyv_max"
     ],
     "limits": {
-      "fyv_max": 500
+      "fyv_max": 460
     },
     "cross_refs": [
       "3.4.5.2"
@@ -1493,7 +1497,7 @@
       "vc",
       "fyv"
     ],
-    "formula": "Asv = bv*sv*(v - vc)/(0.87*fyv); not more than 50% of steel shear resistance may be from bent-up bars",
+    "formula": "Asv = bv*sv*(v - vc)/(0.95*fyv); not more than 50% of steel shear resistance may be from bent-up bars",
     "outputs": [
       "Asv"
     ],
@@ -1521,7 +1525,7 @@
       "sv",
       "fyv"
     ],
-    "formula": "Asv >= 0.4*bv*sv/(0.87*fyv)",
+    "formula": "Asv >= 0.4*bv*sv/(0.95*fyv)",
     "outputs": [
       "Asv"
     ],
@@ -1688,7 +1692,7 @@
       "alpha",
       "beta"
     ],
-    "formula": "Vb = Asb*0.87*fyv*(cos(alpha) + sin(alpha)*cot(beta))",
+    "formula": "Vb = Asb*0.95*fyv*(cos(alpha) + sin(alpha)*cot(beta))",
     "outputs": [
       "Vb"
     ],
@@ -1747,7 +1751,7 @@
       "vc",
       "fyv"
     ],
-    "formula": "sum_Asv = av*bv*(v - 2*d*vc/av)/(0.87*fyv), with a minimum of 0.4*bv*av/(0.87*fyv)",
+    "formula": "sum_Asv = av*bv*(v - 2*d*vc/av)/(0.95*fyv), with a minimum of 0.4*bv*av/(0.95*fyv)",
     "outputs": [
       "sum_Asv"
     ],
@@ -2106,15 +2110,19 @@
     "topic": "cracking_deflection",
     "member_type": "beam",
     "applicability": [
-      "free shrinkage strain > 0.00075, or creep coefficient > 8, or other abnormally adverse conditions"
+      "free shrinkage strain > 0.00075, or creep coefficient > 3, or other abnormally adverse conditions"
     ],
-    "inputs": [],
-    "formula": "permissible span/depth ratio should be reduced; reduction of more than 15% unlikely to be required",
+    "inputs": [
+      "free_shrinkage_strain",
+      "creep_coefficient",
+      "engineer_selected_reduction_pct"
+    ],
+    "formula": "permissible span/depth ratio should be suitably reduced; BS 8110 states a reduction greater than 15% is unlikely to be required; no universal reduction percentage is prescribed",
     "outputs": [
       "reduction_pct_max"
     ],
     "limits": {
-      "max_reduction_pct": 15
+      "guidance": "reduction greater than 15% is unlikely to be required; engineer to determine suitable reduction"
     },
     "cross_refs": [],
     "source_qa_ids": [
@@ -2212,7 +2220,7 @@
       "compression reinforcement, general rule, 100Asc/Acc, where required for ULS"
     ],
     "inputs": [],
-    "formula": "As_min_pct = 0.4% (both fy=250 and fy=500)",
+    "formula": "As_min_pct = 0.4% (both fy=250 and fy=460)",
     "outputs": [
       "Asc_min_pct"
     ],
@@ -2238,7 +2246,7 @@
     "inputs": [
       "fy"
     ],
-    "formula": "As_min_pct lookup: fy250=0.36%, fy500=0.20%",
+    "formula": "As_min_pct lookup: fy250=0.36%, fy460=0.20%",
     "outputs": [
       "As_min_pct"
     ],
@@ -2262,7 +2270,7 @@
     "inputs": [
       "fy"
     ],
-    "formula": "As_min_pct lookup: fy250=0.48%, fy500=0.26%",
+    "formula": "As_min_pct lookup: fy250=0.48%, fy460=0.26%",
     "outputs": [
       "As_min_pct"
     ],
@@ -2286,7 +2294,7 @@
     "inputs": [
       "fy"
     ],
-    "formula": "As_min_pct lookup: fy250=0.24%, fy500=0.13%",
+    "formula": "As_min_pct lookup: fy250=0.24%, fy460=0.13%",
     "outputs": [
       "As_min_pct"
     ],
@@ -2310,7 +2318,7 @@
     "inputs": [
       "fy"
     ],
-    "formula": "As_min_pct lookup: fy250=0.32%, fy500=0.18%",
+    "formula": "As_min_pct lookup: fy250=0.32%, fy460=0.18%",
     "outputs": [
       "As_min_pct"
     ],
@@ -2334,7 +2342,7 @@
     "inputs": [
       "fy"
     ],
-    "formula": "As_min_pct lookup: fy250=0.24%, fy500=0.13%",
+    "formula": "As_min_pct lookup: fy250=0.24%, fy460=0.13%",
     "outputs": [
       "As_min_pct"
     ],

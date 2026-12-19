@@ -5,6 +5,8 @@ def design_short_axially_loaded_column(*, width_mm, depth_mm, axial_load_kn,
     confirmed_short_column=False):
     require_positive(width_mm=width_mm, depth_mm=depth_mm, axial_load_kn=axial_load_kn,
         fcu_nmm2=fcu_nmm2, fy_nmm2=fy_nmm2, bar_diameter_mm=bar_diameter_mm)
+    if not 250.0 <= fy_nmm2 <= 460.0:
+        raise ValueError("For this BS 8110 column workflow, reinforcement fy must be between 250 and 460 N/mm².")
     if number_of_bars < 4:
         raise ValueError("At least four longitudinal bars are required in this rectangular tied-column prototype.")
     if not confirmed_short_column:

@@ -36,8 +36,9 @@ from lode.ai.client import DEFAULT_MODEL, analyse_image, ask_text, parse_json_re
 from lode.ai.context import build_project_context
 from lode.drawing.validation import normalise_vision_response, merge_review_observations
 from lode.harness import HarnessController, ToolRouter, build_execution_context
+from lode.harness.audit_storage import append_record as persist_audit_record, load_records as load_audit_records, clear_records as clear_persisted_audit
 
-APP_VERSION = "0.11.3-beta"
+APP_VERSION = "0.15.0-beta_serviceability"
 WARNING = ("ACADEMIC RESEARCH PROTOTYPE — NOT FOR CONSTRUCTION. All drawing interpretations, "
            "loads, assumptions, calculations, code references and reinforcement details require "
            "independent verification by a qualified structural engineer against the complete applicable standards.")
@@ -79,13 +80,28 @@ def init_state():
     for k,v in defaults.items():
         if k not in st.session_state: st.session_state[k]=v
 init_state()
+if "harness_audit_loaded" not in st.session_state:
+    try:
+        st.session_state.harness_audit = load_audit_records()
+    except Exception:
+        st.session_state.harness_audit = []
+    st.session_state.harness_audit_loaded = True
 
 
 def harness_run(task, tool_name, tool_fn, inputs, **tool_kwargs):
     """Execute a fixed application tool through the Atlas harness controller."""
     router = ToolRouter()
     router.register(tool_name, tool_fn)
-    controller = HarnessController(router, audit_sink=lambda record: st.session_state.setdefault("harness_audit", []).append(record))
+    def audit_sink(record):
+        st.session_state.setdefault("harness_audit", []).append(record)
+        try:
+            persist_audit_record(record)
+        except Exception as audit_error:
+            st.session_state.setdefault("developer_diagnostics", []).append({
+                "time": datetime.now().isoformat(timespec="seconds"),
+                "area": "Audit persistence", "exception_type": type(audit_error).__name__,
+                "details": str(audit_error)[:1000]})
+    controller = HarnessController(router, audit_sink=audit_sink)
     context = build_execution_context(
         task=task,
         project_name=st.session_state.get("project_name", ""),
@@ -101,7 +117,7 @@ with st.sidebar:
     st.divider()
     st.caption("Engineering research workspace")
     st.divider()
-    st.caption("Prototype · Independent engineering review required")
+    st.caption(f"Atlas {APP_VERSION} · Independent engineering review required")
 
 
 def heading(title, subtitle=""):
@@ -120,24 +136,33 @@ def report_error(area: str, exc: Exception, user_message: str):
         "exception_type": type(exc).__name__,
         "details": str(exc)[:4000],
     })
-    st.error(user_message)
-    st.caption("If this continues, share the time and workflow name with the project developer.")
+    # Show expected validation/design-limit failures in plain language.
+    # Keep unexpected exception details in Developer diagnostics only.
+    if isinstance(exc, ValueError):
+        st.error("Input or design check: " + str(exc))
+    else:
+        st.error(user_message)
+        st.caption("If this continues, open Developer diagnostics and share the workflow, time and exception details with the project developer.")
 
 
 def show_result(result, key):
     result["verification"] = verify_design_result(result)
     st.session_state.design_results[key] = result
     status = result["verification"]["overall_status"]
-    if status.startswith("PASS"):
-        st.success("Selected arithmetic checks passed. This is not a code-compliance certificate.")
-    elif status == "FAIL":
-        st.error("The independent arithmetic check found a discrepancy. Do not rely on this result.")
+    design_status = str(result.get("design_status", ""))
+    if status == "FAIL":
+        st.error("FAIL — an independent arithmetic check found a discrepancy. Do not rely on this result.")
+    elif design_status.startswith("NOT_CHECKED"):
+        st.warning("NOT CHECKED — " + design_status.split(":", 1)[-1].strip())
+    elif design_status.startswith("PASS_WITH_LIMITATIONS") or status.startswith("PASS"):
+        st.warning("PASS WITH LIMITATIONS — selected arithmetic and stated checks passed only. This is not a code-compliance certificate.")
     else:
-        st.warning("Verification is partial or unavailable. Review the stated limitations.")
+        st.warning("PARTIAL / NOT CHECKED — review the stated limitations and omitted checks.")
     member_name = str(result.get("member", "")).lower()
     if "beam" in member_name:
         fields = [("MEd_kNm", "Design moment", "kN·m"), ("VEd_kN", "Support shear", "kN"),
-                  ("d_mm", "Effective depth", "mm"), ("As_required_mm2", "Required tension steel", "mm²")]
+                  ("d_mm", "Effective depth", "mm"), ("As_required_mm2", "Required tension steel", "mm²"),
+                  ("immediate_gross_elastic_deflection_mm", "Immediate gross-section deflection estimate", "mm")]
     elif "slab" in member_name:
         fields = [("MEd_kNm_per_m", "Design moment per metre", "kN·m/m"),
                   ("d_mm", "Effective depth", "mm"), ("As_required_mm2", "Required main steel", "mm²"),
@@ -154,6 +179,30 @@ def show_result(result, key):
         cols = st.columns(len(available))
         for col, (key, label, unit) in zip(cols, available):
             col.metric(label, f"{result[key]:,.2f} {unit}")
+    serviceability = result.get("serviceability")
+    if serviceability:
+        st.markdown("**Serviceability assessment**")
+        sls_status = serviceability.get("serviceability_status", "NOT_CHECKED")
+        if sls_status == "PASS_WITH_LIMITATIONS":
+            st.success("PASS WITH LIMITATIONS — BS 8110 span/depth and reinforcement-spacing checks passed within the stated scope.")
+        elif sls_status == "FAIL":
+            st.error("FAIL — one or more serviceability checks did not satisfy the implemented criteria.")
+        else:
+            st.warning("NOT CHECKED — serviceability could not be fully assessed under the entered assumptions.")
+        dc = serviceability.get("deflection_check", {})
+        cc = serviceability.get("crack_control_check", {})
+        x1,x2,x3=st.columns(3)
+        x1.metric("Actual span / d", f"{dc.get('actual_span_effective_depth_ratio', 0):.2f}")
+        x2.metric("Allowable span / d", f"{dc.get('allowable_modified_ratio', 0):.2f}")
+        x3.metric("Crack spacing", cc.get("status", "NOT_CHECKED"))
+        with st.expander("Serviceability calculation details", expanded=False):
+            st.markdown("**Deflection — span/effective-depth method**")
+            st.json(dc)
+            st.markdown("**Flexural crack control — reinforcement spacing**")
+            st.json(cc)
+            st.caption("These are BS 8110-1 ratio and spacing checks. No direct curvature-based deflection in mm or numerical crack width is calculated.")
+            for limitation in serviceability.get("serviceability_limitations", []):
+                st.caption("• " + limitation)
     verification = result.get("verification", {})
     with st.expander("Independent verification checks", expanded=False):
         st.write(verification.get("overall_status", "NOT CHECKED"))
@@ -438,7 +487,7 @@ elif page=="Developer & Evaluation":
         else:
             st.caption("No application errors have been recorded in this session.")
     st.markdown("#### 4 · Harness execution records")
-    st.caption("Records successful, rejected and failed harness executions in this browser session. Raw drawing bytes and credentials are excluded.")
+    st.caption("Records successful, rejected and failed harness executions in a local JSONL file so they survive app refreshes on a persistent filesystem. Raw drawing bytes and credentials are excluded. Hosted ephemeral storage may reset on instance replacement.")
     harness_records = st.session_state.get("harness_audit", [])
     if harness_records:
         st.dataframe(pd.DataFrame(harness_records), hide_index=True, use_container_width=True)
@@ -446,6 +495,7 @@ elif page=="Developer & Evaluation":
                            file_name="atlas_harness_audit.json", mime="application/json")
         if st.button("Clear harness audit history"):
             st.session_state.harness_audit = []
+            clear_persisted_audit()
             st.rerun()
     else:
         st.info("No harness executions recorded in this session yet.")
@@ -492,7 +542,7 @@ elif page=="Structural Modelling":
         st.markdown("#### Member schedule")
         st.dataframe(pd.DataFrame([{"Member":m["id"],"Type":m["type"],"From":m["i"],"To":m["j"],"Section (mm)":m["section_mm"],"Connectivity":"Rigid joint"} for m in model["members"]]),use_container_width=True,hide_index=True)
         st.markdown("#### Model assumptions")
-        st.info("Regular planar frame; beams and columns are connected at rigid joints. All base nodes are fixed. Gross rectangular section properties and one common elastic modulus are used. The generated model is an idealisation and must be checked against project drawings.")
+        st.info("Regular planar frame; only floor-level beams are generated (no fictitious ground-level beam). Beam labels B1 through Bn correspond to first floor through roof. Beams and columns are connected at rigid joints. All base nodes are fixed. Gross rectangular section properties and one common elastic modulus are used. The generated model is an idealisation and must be checked against project drawings.")
         st.download_button("Download structural model (JSON)",json.dumps(model,indent=2),file_name="atlas_frame_model.json",mime="application/json")
     else:
         st.info("Enter the frame geometry and section properties, then generate the model. No structural model has been created yet.")
@@ -506,25 +556,43 @@ elif page=="Structural Analysis":
         top_nodes=[n for n in model["nodes"] if abs(n["y_m"]-model["storeys"]*model["storey_height_m"])<1e-8]
         st.caption(f"Active model: {model['bays']} bays · {model['storeys']} storeys · {len(model['members'])} members · fixed bases")
         with st.form("frame_analysis_form"):
-            st.markdown("#### Applied nodal loading")
+            st.markdown("#### Ultimate load combination and nodal loads")
+            st.caption("Nodal characteristic components are combined using the selected factors. Beam UDL is applied to every generated floor beam as a uniform transverse local-y load; for a left-to-right horizontal beam, negative q acts downward.")
+            a,b,c,d=st.columns(4)
+            gx=a.number_input("Gk horizontal at each top joint (kN)",value=0.0)
+            qx=b.number_input("Qk horizontal at each top joint (kN)",value=10.0)
+            gy=c.number_input("Gk vertical at each top joint (kN)",value=-20.0,help="Use negative for downward global Y.")
+            qy=d.number_input("Qk vertical at each top joint (kN)",value=0.0)
             a,b=st.columns(2)
-            fx=a.number_input("Horizontal load at each top-storey joint (kN)",value=10.0,help="Positive acts in global +X direction.")
-            fy=b.number_input("Vertical load at each top-storey joint (kN)",value=-20.0,help="Negative acts downward in global Y direction.")
+            gamma_g=a.number_input("G factor",1.0,value=1.4)
+            gamma_q=b.number_input("Q factor",1.0,value=1.6)
+            a,b=st.columns(2)
+            beam_g=a.number_input("Beam Gk UDL (kN/m per beam)",0.0,value=0.0)
+            beam_q=b.number_input("Beam Qk UDL (kN/m per beam)",0.0,value=10.0)
             run=st.form_submit_button("Analyse structural frame",type="primary")
         if run:
             try:
-                loads={n["id"]:[fx,fy,0.0] for n in top_nodes}
-                st.session_state.frame_analysis=harness_run("frame_analysis", "frame_solver", analyse_frame_2d, {"nodes":model["nodes"],"members":model["members"],"supports":model["supports"],"loads":loads}, nodes=model["nodes"],members=model["members"],supports=model["supports"],nodal_loads=loads)
+                loads={n["id"]:[gamma_g*gx+gamma_q*qx,gamma_g*gy+gamma_q*qy,0.0] for n in top_nodes}
+                beam_qd=-(gamma_g*beam_g+gamma_q*beam_q)
+                member_loads={m["id"]:beam_qd for m in model["members"] if m.get("type")=="Beam"}
+                st.session_state.frame_analysis=harness_run("frame_analysis", "frame_solver", analyse_frame_2d, {"nodes":model["nodes"],"members":model["members"],"supports":model["supports"],"loads":loads,"member_loads":member_loads,"gamma_G":gamma_g,"gamma_Q":gamma_q}, nodes=model["nodes"],members=model["members"],supports=model["supports"],nodal_loads=loads,member_loads=member_loads)
             except Exception as e: report_error("Structural analysis",e,"The frame could not be analysed. Review the supports, connectivity, properties and loading.")
         result=st.session_state.get("frame_analysis")
         if result:
             st.success("Frame analysis completed by the linear-elastic direct stiffness solver. Review all assumptions and results independently.")
-            nr=pd.DataFrame(result["nodes"]); mr=pd.DataFrame([{"Member":m["member_id"],"Length (m)":m["length_m"],"i-end N (kN)":m["local_end_actions_kN_kNm"][0],"i-end V (kN)":m["local_end_actions_kN_kNm"][1],"i-end M (kN·m)":m["local_end_actions_kN_kNm"][2],"j-end N (kN)":m["local_end_actions_kN_kNm"][3],"j-end V (kN)":m["local_end_actions_kN_kNm"][4],"j-end M (kN·m)":m["local_end_actions_kN_kNm"][5]} for m in result["members"]])
+            nr=pd.DataFrame(result["nodes"]); mr=pd.DataFrame([{"Member":m["member_id"],"Length (m)":m["length_m"],"Uniform local q (kN/m)":m.get("uniform_local_transverse_load_kN_m",0.0),"i-end N (kN)":m["local_end_actions_kN_kNm"][0],"i-end V (kN)":m["local_end_actions_kN_kNm"][1],"i-end M (kN·m)":m["local_end_actions_kN_kNm"][2],"j-end N (kN)":m["local_end_actions_kN_kNm"][3],"j-end V (kN)":m["local_end_actions_kN_kNm"][4],"j-end M (kN·m)":m["local_end_actions_kN_kNm"][5]} for m in result["members"]])
             st.markdown("#### Joint displacements and support reactions")
             st.dataframe(nr,use_container_width=True,hide_index=True)
             st.markdown("#### Member local end actions")
             st.dataframe(mr,use_container_width=True,hide_index=True)
+            eq=result.get("global_equilibrium_check",{})
+            if eq and max(abs(float(v)) for v in eq.values()) <= 1e-5:
+                st.success("Global force and moment equilibrium residuals are within the solver tolerance.")
+            else:
+                st.error("Global equilibrium check failed or is unavailable. Do not rely on these frame actions.")
+            if eq: st.dataframe(pd.DataFrame([eq]),hide_index=True,use_container_width=True)
             st.download_button("Download analysis results (CSV)",mr.to_csv(index=False),file_name="atlas_frame_member_actions.csv",mime="text/csv")
+            st.info("Frame actions are currently available for review/export only. They are not automatically passed into RC member design because the current beam engine supports simply-supported UDL beams, not continuous/frame members with end moments and moment redistribution.")
             with st.expander("Analysis method and limitations"):
                 st.write(result["method"])
                 for item in result["limitations"]: st.write("• "+item)
@@ -553,10 +621,24 @@ elif page=="Beam Design":
         a,b,c=st.columns(3); cover=a.number_input("Cover (mm)",10,value=25); link=b.number_input("Link diameter (mm)",6,value=8); bar=c.number_input("Main bar diameter (mm)",8,value=20)
         a,b,c=st.columns(3); fcu=a.number_input("Concrete cube strength fcu (N/mm²)",15.0,value=25.0); fy=b.number_input("Main steel fy (N/mm²)",250.0,value=460.0); fyv=c.number_input("Link steel fy (N/mm²)",250.0,value=460.0)
         a,b=st.columns(2); g=a.number_input("Dead load Gk (kN/m)",0.0,value=20.0); q=b.number_input("Imposed load Qk (kN/m)",0.0,value=10.0)
-        vc=st.number_input("Verified concrete shear capacity vc (N/mm²); 0 omits shear screening",0.0,value=0.0)
+        a,b,c=st.columns(3); vc=a.number_input("Verified concrete shear capacity vc (N/mm²); 0 omits link sizing",0.0,value=0.0); agg=b.number_input("Maximum aggregate size (mm)",5.0,value=20.0); support_width=c.number_input("Support width (mm; 0 = omit support-face correction)",0.0,value=300.0)
+        Ecm=st.number_input("Assumed concrete elastic modulus Ecm (GPa) for gross-section estimate",5.0,value=25.0,help="This optional gross, uncracked elastic estimate is not the BS 8110 serviceability check.")
+        with st.expander("Serviceability assumptions", expanded=False):
+            compression_steel=st.number_input("Compression reinforcement area As' (mm²)",0.0,value=0.0,step=50.0,help="Area of longitudinal reinforcement in the compression zone used for the Table 3.11 modification factor.")
+            normal_exposure=st.checkbox("Normal internal/external exposure conditions apply",value=True)
+            post_finish_sensitive=st.checkbox("For spans over 10 m, limit additional deflection after finishes/partitions",value=True)
+            unusual_creep=st.checkbox("Unusually high creep or shrinkage is expected",value=False)
+            shrinkage_strain=None; creep_coeff=None; creep_reduction=None
+            if unusual_creep:
+                sx,cy=st.columns(2)
+                shrinkage_strain=sx.number_input("Free shrinkage strain",0.0,value=0.0008,format="%.5f")
+                creep_coeff=cy.number_input("Creep coefficient",0.0,value=3.5,step=0.1)
+                creep_reduction=st.number_input("Engineer-selected reduction to allowable span/depth ratio (%)",0.0,value=0.0,step=1.0,help="BS 8110 requires a suitable reduction for adverse conditions but does not prescribe one universal value. Leave at 0 to keep this check NOT CHECKED.")
+        st.caption("Tension bars are assumed to be in one symmetric layer. The serviceability spacing check uses the BS 8110 stress-based crack-control route for normal internal/external exposure. The 50 mm cover qualification applies to slabs, not beams.")
+        st.caption("The beam workflow checks construction clear spacing ≥ maximum aggregate size + 5 mm. Enter support width to calculate shear at the support face and at distance d from that face.")
         run=st.form_submit_button("Design beam",type="primary")
     if run:
-        try: show_result(harness_run("beam_design", "rc_beam_design", design_beam, {"span_m":span,"width_mm":width,"overall_depth_mm":depth}, span_m=span,width_mm=width,overall_depth_mm=depth,cover_mm=cover,link_diameter_mm=link,main_bar_diameter_mm=bar,fcu_nmm2=fcu,fy_nmm2=fy,dead_load_kn_m=g,imposed_load_kn_m=q,shear_concrete_capacity_n_mm2=vc or None,link_steel_fy_nmm2=fyv),"Beam")
+        try: show_result(harness_run("beam_design", "rc_beam_design", design_beam, {"span_m":span,"width_mm":width,"overall_depth_mm":depth}, span_m=span,width_mm=width,overall_depth_mm=depth,cover_mm=cover,link_diameter_mm=link,main_bar_diameter_mm=bar,fcu_nmm2=fcu,fy_nmm2=fy,dead_load_kn_m=g,imposed_load_kn_m=q,shear_concrete_capacity_n_mm2=vc or None,link_steel_fy_nmm2=fyv,max_aggregate_size_mm=agg,support_width_mm=support_width or None,elastic_modulus_gpa=Ecm,compression_steel_area_mm2=compression_steel,normal_exposure=normal_exposure,limit_post_construction_deflection=post_finish_sensitive,free_shrinkage_strain=shrinkage_strain,creep_coefficient=creep_coeff,adverse_reduction_pct=(creep_reduction if creep_reduction and creep_reduction > 0 else None)),"Beam")
         except Exception as e: report_error("Workflow", e, "This operation could not be completed. Check the inputs and try again.")
 
 elif page=="Slab Design":
@@ -667,19 +749,24 @@ elif page=="Scope & Limitations":
 - Optional explicit CLIP ViT-B/32 encoder diagnostics, embedding generation and relative text-image similarity. Install `requirements-vision.txt` to enable it.
 - PDF/image upload, PDF page rendering, digital PDF text extraction, OCR, Groq-hosted Qwen visual interpretation and engineer-verification handoff.
 - Existing BS 8110 JSON retrieval and limited beam, one-way slab and short axially-loaded column calculations preserved.
-- Simply supported beam reactions, SFD/BMD for full-span UDL and downward point loads; equilibrium residual checks.
+- Simply supported beam reactions, SFD/BMD for full-span UDL and downward point loads; analytical peak moment and external-load equilibrium checks.
+- Parameterised 2D first-order frame analysis by direct stiffness, including uniform transverse floor-beam UDL and explicit G/Q load factors; member actions remain review/export only.
+- Beam support-width shear correction, minimum/maximum steel and bar-fit checks, user-entered verified vc link sizing, BS 8110 span/effective-depth serviceability check (Tables 3.9–3.11), and stress-based flexural crack-spacing check (3.12.11.2.4–.2.5).
 - Preliminary beam reinforcement bar selection, session project JSON export/import and PDF report export.
+- Local JSONL harness audit history that survives Streamlit refresh on persistent disk; hosted ephemeral storage is not guaranteed durable.
 - GitHub repository files, setup documentation and automated tests.
 
 ### Not implemented / not claimed
 - No fine-tuning or LoRA training; Qwen vision model is hosted by Groq; no model fine-tuning or LoRA training is included.
 - CLIP similarity is not calibrated confidence, object detection, segmentation or proof of engineering interpretation accuracy.
 - Groq-hosted Qwen vision proposals are not guaranteed correct; bounding boxes and dimensions require manual validation.
-- No automatic verified building geometry, connected analytical model, finite-element/global frame analysis or load-path analysis.
-- No full continuous/doubly reinforced/flanged beam, torsion, complete shear/deflection/crack checks, full two-way slab, punching shear, foundation, retaining wall or slender/biaxial column design.
+- No drawing-derived verified building geometry, full building finite-element model, 3D/global load-path analysis, second-order P-Delta or nonlinear/buckling analysis.
+- No full continuous/frame-member design or automatic transfer of frame end actions into member design; the beam engine remains simply-supported UDL only.
+- No direct curvature-based deflection calculation in BS 8110-2, no numerical crack-width calculation, no adverse-creep/shrinkage prediction model, and no serviceability checks for continuous/frame members, flanged beams, multiple reinforcement layers or non-UDL loading patterns. The supported beam check uses BS 8110-1 span/effective-depth and reinforcement-spacing provisions only.
+- No full doubly reinforced/flanged beam, torsion, two-way slab, punching shear, foundation, retaining wall or slender/biaxial column design.
 - No complete construction-ready reinforcement detailing, anchorage/laps/curtailment validation or DXF generation.
 - Knowledge datasets are retrieval aids, not a complete executable or certified BS 8110 implementation. Amendments and related standards must be checked.
-- No user accounts, database, cloud sync, or hosted public URL. Anyone may fork the repository and run it locally or deploy the Streamlit app with their own Groq API key. Groq hosts inference; Streamlit hosts the app interface.
+- No user accounts, cloud database, cloud sync or durable cross-deployment audit store. The JSONL audit file is local and may be lost when hosted ephemeral storage is replaced. Anyone may fork the repository and run it locally or deploy the Streamlit app with their own Groq API key. Groq hosts inference; Streamlit hosts the app interface.
 
 **Academic prototype only. Not for construction.** Software tests establish software behaviour only; they do not certify code compliance or engineering safety.
 """)

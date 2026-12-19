@@ -1,5 +1,6 @@
 .env
 .streamlit/secrets.toml
+.streamlit/secrets.toml
 .venv/
 venv/
 __pycache__/
@@ -9,11 +10,6 @@ __pycache__/
 .huggingface/
 .DS_Store
 
-# Generated outputs and local tooling
-*.log
-.coverage
-htmlcov/
-build/
-dist/
-*.egg-info/
-benchmarks/benchmark_run_results.json
+# Runtime audit output (generated locally)
+data/harness_audit.jsonl
+*.sqlite3

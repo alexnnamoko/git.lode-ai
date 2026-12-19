@@ -1,0 +1,59 @@
+LODE.ai / Atlas.ai — v0.15.0-beta Serviceability refinement
+Validation run: 2026-12-17 (container environment; not the user's Windows installation)
+
+Automated regression suite:
+- Command: python -m pytest -q
+- Result: 100 passed
+
+Compilation:
+- Command: python -m compileall -q app.py lode tests benchmarks
+- Result: PASS
+
+Structural analysis benchmarks:
+- Command: python -m benchmarks.run_benchmarks
+- BM001 PASS — closed-form simply supported point-load beam
+- BM002 PASS — closed-form simply supported UDL beam
+- BM003 PASS — closed-form cantilever point load
+- BM004 PASS — closed-form compatibility solution vs Atlas frame solver
+- BM005 PASS — Atlas vs separately assembled NumPy frame solver
+- BM006 PASS — Atlas vs separately assembled NumPy frame solver
+
+Standalone OpenSees comparison:
+- BM005/BM006 nodal translations, rotations and support reactions: PASS against the user's recorded standalone OpenSees 3.8.0 results.
+- BM005/BM006 member local end actions: 48/48 components PASS against the user's generated standalone OpenSees 3.8.0 CSV output.
+- Element localForce ordering and signs matched Atlas [Ni, Vi, Mi, Nj, Vj, Mj] for the tested models.
+- This verifies the two idealised 2D linear-elastic cases only; it does not validate RC member design or whole-building behaviour.
+
+Mosley textbook benchmark:
+- Command: python -m benchmarks.mosley_example_7_6_7_7
+- Result: PASS_WITH_LIMITATIONS.
+- Grade 460 flexural factor and the supported shear-detail factor use the amended 1.05 partial-factor basis documented in the project.
+- Small flexural steel-area difference remains because Atlas derives effective depth and lever arm from the entered cover/bar geometry, while the textbook's worked example specifies rounded values.
+
+Serviceability benchmark:
+- Command: python -m benchmarks.serviceability_benchmarks
+- Benchmark: SLS-BM001 PASS.
+- Independently implemented BS 8110-1:1997 formula fixture for span/effective-depth and flexural crack-spacing checks, using the project's Mosley Example 7.6 beam geometry and loading.
+- Formula comparison absolute differences: zero for the recorded comparison outputs.
+- This is a formula-level software benchmark, not experimental validation, direct deflection-in-mm verification, or numerical crack-width verification.
+
+Serviceability regression coverage:
+- BS 8110-1 Table 3.9–3.11 span/effective-depth method.
+- Tension reinforcement service stress and modification factor.
+- Compression reinforcement modification factor.
+- Long-span 10/span adjustment.
+- Creep/shrinkage trigger (>0.00075 free shrinkage strain or creep coefficient >3) and engineer-selected reduction handling.
+- Stress-based crack spacing and side-face distance checks.
+- Fail/not-checked behaviour for excessive spacing, non-normal exposure and missing adverse-condition decisions; beam crack-spacing provisions are not restricted by the 50 mm slab-cover qualification.
+
+Environment / test limits:
+- Python test environment: CPython 3.13.
+- Streamlit and Groq Python packages are not installed in this container; no browser UI test or live Groq call was performed.
+- No hosted deployment smoke test, API-key check, external engineer sign-off, or real-building validation was performed.
+- The optional Windows script RUN_PHASE2_VALIDATION.bat is provided for the user's local Python 3.11 environment. Its results must be reviewed after running; it has not been run on the user's PC.
+
+Final interpretation:
+- The supported BS 8110-1 serviceability checks are implemented and software-verified for the documented simply supported rectangular full-span UDL beam assumptions.
+- Direct curvature-based deflection calculation under BS 8110-2, numerical crack-width calculation, vibration, continuous/frame members, flanged beams, non-UDL loading, multiple reinforcement layers and unusual exposure remain outside this prototype's serviceability scope.
+- Phase 2 engineering closeout remains OPEN pending live UI/provider/deployment tests and independent structural-engineer review.
+- Atlas is an academic prototype, not a construction-ready design tool or certificate of BS 8110 compliance.

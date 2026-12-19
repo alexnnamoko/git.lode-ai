@@ -149,3 +149,12 @@ def test_review_register_merge_suppresses_duplicate_vision_proposals():
     assert len(merged) == 2
     assert merged[-1]["status"] == "Pending engineer verification"
     assert merged[-1]["model_certainty"] == "unknown"
+
+
+def test_column_formula_reference_note_is_retrievable_and_caveated():
+    from lode.knowledge.retrieval import search_knowledge
+    hits=search_knowledge("short column axial capacity formula column")
+    notes=[h for h in hits if h["type"]=="note"]
+    assert notes
+    assert "NOT VERIFIED" in notes[0]["record"]["clause"]
+    assert "0.4 fcu Ac" in notes[0]["record"]["formula"]

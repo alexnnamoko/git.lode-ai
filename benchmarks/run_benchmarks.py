@@ -45,7 +45,7 @@ def run():
         diffs=[]; compare=[]
         for nid,rv in ref_r['nodes'].items():
             av=an[nid]
-            for key,ak,rk in [('ux_mm','ux_mm','ux_mm'),('uy_mm','uy_mm','uy_mm')]:
+            for key,ak,rk in [('ux_mm','ux_mm','ux_mm'),('uy_mm','uy_mm','uy_mm'),('rotation_rad','rotation_rad','rz')]:
                 diffs.append(abs(av[ak]-rv[rk])); compare.append({'node':nid,'output':key,'reference':rv[rk],'atlas':av[ak],'abs_error':abs(av[ak]-rv[rk])})
             if nid in supports:
                 for key,ak,rk in [('reaction_Fx_kN','reaction_Fx_kN','rx_kN'),('reaction_Fy_kN','reaction_Fy_kN','ry_kN'),('reaction_Mz_kNm','reaction_Mz_kNm','rm_kNm')]:

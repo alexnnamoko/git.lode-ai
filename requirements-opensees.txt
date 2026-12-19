@@ -1,0 +1,2 @@
+# Optional independent structural-analysis comparison only; not required to run Atlas.
+openseespy
